@@ -170,14 +170,15 @@ document.getElementById("submitBtn").addEventListener("click", async () => {
   btn.disabled = true;
   note.textContent = "Submitting application...";
 
-  const { error } = await db
-    .from("whitelist_applications")
-    .insert([{
-      x_username,
-      comment_url,
-      wallet_address,
-      referred_by: referred_by || null
-    }]);
+  const { data: referralCode, error } = await db.rpc(
+  "submit_whitelist_application",
+  {
+    p_x_username: x_username,
+    p_comment_url: comment_url,
+    p_wallet_address: wallet_address,
+    p_referred_by: referred_by || null
+  }
+);
 
   btn.disabled = false;
 

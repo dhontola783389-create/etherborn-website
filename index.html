@@ -141,7 +141,11 @@ const LINKS = {
   xProfile: "",
   campaignTweet: ""
 };
+const referralFromUrl = new URLSearchParams(window.location.search).get("ref");
 
+if (referralFromUrl) {
+  document.getElementById("ref").value = referralFromUrl.trim().toUpperCase();
+}
 document.querySelectorAll("[data-config]").forEach(a => {
   const url = LINKS[a.dataset.config];
   if (url) {

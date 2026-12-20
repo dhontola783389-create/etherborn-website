@@ -47,6 +47,14 @@ input:focus{border-color:var(--lime);box-shadow:0 0 0 3px #b7ff0030}
 .hint{font-size:11px;color:#bcaed0;margin-top:6px;line-height:1.45}
 .submit{width:100%;margin-top:18px;border:0;border-radius:12px;padding:16px;background:var(--lime);color:var(--ink);font-size:15px;font-weight:1000;letter-spacing:.4px;box-shadow:0 0 25px #b7ff0060}
 .disclaimer{font-size:11px;color:#bcaed0;line-height:1.5;margin:12px 0 0}
+#referralDashboard{margin-top:18px;padding:18px;border:2px solid var(--lime);border-radius:15px;background:#1a1028;color:#fff;overflow-wrap:anywhere}
+#referralDashboard[hidden]{display:none}
+#referralDashboard h3{color:var(--lime);margin:0 0 10px}
+#referralDashboard p{color:#ded6ef;line-height:1.5}
+#referralDashboard input{margin:6px 0 10px}
+.dashboard-button{border:0;border-radius:9px;padding:12px 15px;background:var(--lime);color:var(--ink);font-weight:950}
+#referralDashboard ol{padding-left:22px;line-height:1.8}
+
 .gallery-title{font-size:24px;font-weight:950;margin:28px 0 12px}
 .gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .gallery img{width:100%;aspect-ratio:1/1.12;object-fit:cover;border:2px solid var(--ink);border-radius:13px}
@@ -110,7 +118,8 @@ footer{text-align:center;padding:22px 0 35px;color:#302044;font-size:11px;font-w
    <input id="ref" name="ref" placeholder="Enter your friend's referral code">
   </div>
   <button class="submit" type="button" id="submitBtn">SUBMIT WL APPLICATION</button>
-  <p class="disclaimer" id="formNote">Your application will be securely submitted. Complete all required tasks before applying.</p>
+  <p class="disclaimer" id="formNote" role="status" aria-live="polite">Your application will be securely submitted. Complete all required tasks before applying.</p>
+  <div id="referralDashboard" hidden></div>
  </section>
 
  <h2 class="gallery-title">Explore the Etherborn universe</h2>
@@ -128,6 +137,7 @@ footer{text-align:center;padding:22px 0 35px;color:#302044;font-size:11px;font-w
 <footer class="wrap">© 2026 ETHERBORN · OFFICIAL COMMUNITY CAMPAIGN</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 const SUPABASE_URL = "https://sjlztkvitvyhokvfspfw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_0BOKAqXUh-dvBWT9bqxeaw_i03b4J9W";
@@ -160,6 +170,7 @@ document.querySelectorAll("[data-config]").forEach(a => {
 document.getElementById("submitBtn").addEventListener("click", async () => {
   const btn = document.getElementById("submitBtn");
   const note = document.getElementById("formNote");
+  const dashboard = document.getElementById("referralDashboard");
 
   const x_username = document.getElementById("xuser").value.trim().replace(/^@+/, "");
   const comment_url = document.getElementById("commentlink").value.trim();
@@ -190,8 +201,9 @@ document.getElementById("submitBtn").addEventListener("click", async () => {
     note.textContent = "Submission failed: " + error.message;
   } else {
     const referralLink = window.location.origin + window.location.pathname + "?ref=" + encodeURIComponent(referralCode);
+    note.textContent = "Application submitted successfully! Your referral dashboard is below.";
 
-const { data: leaderboard } = await db.rpc("get_referral_leaderboard");
+const { data: leaderboard, error: leaderboardError } = await db.rpc("get_referral_leaderboard");
 
 const myStats = (leaderboard || []).find(
   row => row.referral_code === referralCode
@@ -200,13 +212,14 @@ const myStats = (leaderboard || []).find(
 const referralCount = Number(myStats?.successful_referrals || 0);
 const points = referralCount * 100;
 
+const escapeHTML = value => String(value ?? "").replace(/[&<>"\']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"' : "&quot;", "\'": "&#39;" }[char]));
 const leaderboardHTML = (leaderboard || [])
   .slice(0, 10)
   .map((row, index) =>
-    `<li>${index + 1}. ${row.referral_code} — ${row.successful_referrals} referrals — ${row.points} points</li>`
+    `<li>${index + 1}. ${escapeHTML(row.referral_code)} — ${Number(row.successful_referrals || 0)} referrals — ${Number(row.points || 0)} points</li>`
   ).join("");
 
-note.innerHTML = `
+dashboard.innerHTML = `
   <h3>Application submitted successfully!</h3>
   <p>Your personal referral link:</p>
   <input id="referralLinkOutput" readonly value="${referralLink}">
@@ -216,6 +229,12 @@ note.innerHTML = `
   <h3>Top 10 Referral Leaderboard</h3>
   <ol>${leaderboardHTML || "<li>No referrals yet.</li>"}</ol>
 `;
+    dashboard.hidden = false;
+    dashboard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (leaderboardError) {
+      const leaderboardHeading = dashboard.querySelector("h3:last-of-type");
+      if (leaderboardHeading) leaderboardHeading.insertAdjacentHTML("afterend", "<p>Leaderboard is temporarily unavailable. Your application was still submitted.</p>");
+    }
 
 document.getElementById("copyReferralBtn").addEventListener("click", async () => {
   const copyBtn = document.getElementById("copyReferralBtn");
@@ -223,8 +242,10 @@ document.getElementById("copyReferralBtn").addEventListener("click", async () =>
     await navigator.clipboard.writeText(referralLink);
     copyBtn.textContent = "Copied!";
   } catch {
-    document.getElementById("referralLinkOutput").select();
-    copyBtn.textContent = "Select link and copy";
+    const output = document.getElementById("referralLinkOutput");
+    output.focus();
+    output.select();
+    copyBtn.textContent = "Link selected — copy it";
   }
 });
 

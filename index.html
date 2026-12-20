@@ -157,7 +157,7 @@ document.getElementById("submitBtn").addEventListener("click", async () => {
   const btn = document.getElementById("submitBtn");
   const note = document.getElementById("formNote");
 
-  const x_username = document.getElementById("xuser").value.trim();
+  const x_username = document.getElementById("xuser").value.trim().replace(/^@+/, "");
   const comment_url = document.getElementById("commentlink").value.trim();
   const wallet_address = document.getElementById("wallet").value.trim();
   const referred_by = document.getElementById("ref").value.trim();

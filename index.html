@@ -185,7 +185,7 @@ document.getElementById("submitBtn").addEventListener("click", async () => {
   if (error) {
     note.textContent = "Submission failed: " + error.message;
   } else {
-    note.textContent = "Application submitted successfully!";
+    note.textContent = "Application submitted successfully! Your referral code: " + referralCode;
     document.getElementById("xuser").value = "";
     document.getElementById("commentlink").value = "";
     document.getElementById("wallet").value = "";

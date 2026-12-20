@@ -126,17 +126,72 @@ footer{text-align:center;padding:22px 0 35px;color:#302044;font-size:11px;font-w
  </div>
 </main>
 <footer class="wrap">© 2026 ETHERBORN · OFFICIAL COMMUNITY CAMPAIGN</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-/* Add your real X links here before launch. */
-const LINKS={xProfile:"",campaignTweet:""};
-document.querySelectorAll("[data-config]").forEach(a=>{
- const url=LINKS[a.dataset.config];
- if(url){a.href=url;a.target="_blank";a.rel="noopener noreferrer";}
- else a.addEventListener("click",e=>{e.preventDefault();alert("The official X link will be added before launch.");});
+const SUPABASE_URL = "https://sjlztkvitvyhokvfspfw.supabase.co";
+const SUPABASE_KEY = "sb_publishable_0BOKAqXUh-dvBWT9bqxeaw_i03b4J9W";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const LINKS = {
+  xProfile: "",
+  campaignTweet: ""
+};
+
+document.querySelectorAll("[data-config]").forEach(a => {
+  const url = LINKS[a.dataset.config];
+  if (url) {
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+  } else {
+    a.addEventListener("click", e => e.preventDefault());
+  }
 });
-document.getElementById("submitBtn").addEventListener("click",()=>{
- alert("Preview only: connect the secure database before accepting real WL applications.");
+
+document.getElementById("submitBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("submitBtn");
+  const note = document.getElementById("formNote");
+
+  const x_username = document.getElementById("xuser").value.trim();
+  const comment_url = document.getElementById("commentlink").value.trim();
+  const wallet_address = document.getElementById("wallet").value.trim();
+  const referred_by = document.getElementById("ref").value.trim();
+
+  if (!x_username || !comment_url || !wallet_address) {
+    note.textContent = "Please fill all required fields.";
+    return;
+  }
+
+  btn.disabled = true;
+  note.textContent = "Submitting application...";
+
+  const { error } = await db
+    .from("whitelist_applications")
+    .insert([{
+      x_username,
+      comment_url,
+      wallet_address,
+      referred_by: referred_by || null
+    }]);
+
+  btn.disabled = false;
+
+  if (error) {
+    note.textContent = "Submission failed: " + error.message;
+  } else {
+    note.textContent = "Application submitted successfully!";
+    document.getElementById("xuser").value = "";
+    document.getElementById("commentlink").value = "";
+    document.getElementById("wallet").value = "";
+    document.getElementById("ref").value = "";
+  }
 });
 </script>
+
 </body>
 </html>

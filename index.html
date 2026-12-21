@@ -120,6 +120,17 @@ footer{text-align:center;padding:22px 0 35px;color:#302044;font-size:11px;font-w
   <button class="submit" type="button" id="submitBtn">SUBMIT WL APPLICATION</button>
   <p class="disclaimer" id="formNote" role="status" aria-live="polite">Your application will be securely submitted. Complete all required tasks before applying.</p>
   <div id="referralDashboard" hidden></div>
+  <div class="task" id="myReferralLookup">
+  <h3>Already applied? Check your referrals</h3>
+  <p>Enter the same EVM wallet address you used for your application.</p>
+  <label for="lookupWallet">Your registered EVM wallet</label>
+  <input id="lookupWallet" placeholder="0x..." autocomplete="off">
+  <button class="dashboard-button" type="button" id="checkReferralsBtn">
+    CHECK MY REFERRALS
+  </button>
+  <p id="lookupNote" role="status" aria-live="polite"></p>
+  <div id="lookupDashboard" hidden></div>
+</div>
  </section>
 
  <h2 class="gallery-title">Explore the Etherborn universe</h2>
@@ -257,6 +268,92 @@ document.getElementById("xuser").value = "";
 document.getElementById("commentlink").value = "";
 document.getElementById("wallet").value = "";
 document.getElementById("ref").value = "";
+  }
+});
+ document.getElementById("checkReferralsBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("checkReferralsBtn");
+  const note = document.getElementById("lookupNote");
+  const result = document.getElementById("lookupDashboard");
+  const wallet = document.getElementById("lookupWallet").value.trim();
+
+  if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) {
+    note.textContent = "Please enter a valid EVM wallet address.";
+    result.hidden = true;
+    return;
+  }
+
+  btn.disabled = true;
+  note.textContent = "Checking your referral details...";
+  result.hidden = true;
+
+  try {
+    const { data: rows, error } = await db.rpc(
+      "get_my_referral_stats",
+      { p_wallet_address: wallet }
+    );
+
+    if (error) throw error;
+
+    const stats = Array.isArray(rows) ? rows[0] : null;
+
+    if (!stats) {
+      note.textContent = "No application found for this wallet address.";
+      return;
+    }
+
+    const code = String(stats.referral_code || "");
+    const link = window.location.origin + window.location.pathname +
+      "?ref=" + encodeURIComponent(code);
+
+    const referrals = Number(stats.successful_referrals || 0);
+    const points = Number(stats.points || 0);
+
+    const { data: leaderboard, error: leaderboardError } =
+      await db.rpc("get_referral_leaderboard");
+
+    const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;",
+      '"': "&quot;", "'": "&#39;"
+    }[c]));
+
+    const leaderboardHTML = (leaderboard || [])
+      .slice(0, 10)
+      .map((row, i) =>
+        `<li>${i + 1}. ${safe(row.referral_code)} — ${Number(row.successful_referrals || 0)} referrals — ${Number(row.points || 0)} points</li>`
+      ).join("");
+
+    result.innerHTML = `
+      <h3>Your referral dashboard</h3>
+      <p>Your personal referral link:</p>
+      <input id="lookupReferralLink" readonly value="${safe(link)}">
+      <button class="dashboard-button" type="button" id="copyLookupLink">
+        COPY REFERRAL LINK
+      </button>
+      <p>Successful referrals: <strong>${referrals}</strong></p>
+      <p>Your points: <strong>${points}</strong></p>
+      <h3>Top 10 Referral Leaderboard</h3>
+      <ol>${leaderboardHTML || "<li>No referrals yet.</li>"}</ol>
+      ${leaderboardError ? "<p>Leaderboard is temporarily unavailable.</p>" : ""}
+    `;
+
+    result.hidden = false;
+    note.textContent = "Referral details loaded successfully.";
+
+    document.getElementById("copyLookupLink").addEventListener("click", async () => {
+      const field = document.getElementById("lookupReferralLink");
+      try {
+        await navigator.clipboard.writeText(link);
+        document.getElementById("copyLookupLink").textContent = "COPIED!";
+      } catch {
+        field.focus();
+        field.select();
+        document.getElementById("copyLookupLink").textContent = "LINK SELECTED — COPY IT";
+      }
+    });
+  } catch (err) {
+    note.textContent = "Could not load referrals: " + err.message;
+  } finally {
+    btn.disabled = false;
   }
 });
 </script>

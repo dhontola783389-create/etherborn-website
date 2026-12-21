@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#b7ff00">
+<title>Etherborn</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(135deg,#b7ff00,#d7ff4b,#9cff00);font-family:Arial,system-ui,sans-serif;color:#100b1b}
+main{width:min(620px,92%);margin:28px auto}.brand{text-align:center;font-weight:1000;letter-spacing:2px;font-size:22px;margin:18px}
+.card{background:#100b1b;color:#fff;border:3px solid #7626e8;border-radius:22px;padding:clamp(20px,5vw,30px);box-shadow:0 18px 50px #28004630}
+h1{color:#b7ff00;font-size:clamp(30px,8vw,46px);margin:0 0 10px}h2,h3{color:#b7ff00}p{color:#ded6ef;line-height:1.55}
+label{display:block;color:#b7ff00;font-weight:800;font-size:13px;margin:18px 0 8px}
+input{width:100%;padding:14px;border:2px solid #7626e8;border-radius:10px;background:#0d0815;color:white;font-size:16px}
+button,.home{display:inline-block;width:100%;padding:14px;margin-top:14px;border:0;border-radius:10px;background:#b7ff00;color:#100b1b;font-weight:1000;font-size:14px;text-align:center;text-decoration:none;cursor:pointer}
+#result{margin-top:18px;padding:15px;border:1px solid #b7ff00;border-radius:12px;overflow-wrap:anywhere}#result[hidden]{display:none}
+li{color:#ded6ef;line-height:1.8}footer{text-align:center;color:#302044;font-size:11px;font-weight:bold;margin:22px}
+</style>
+</head>
+<body>
+<main><div class="brand">ETHERBORN</div><section class="card" id="app"></section><footer>© 2026 ETHERBORN · OFFICIAL COMMUNITY CAMPAIGN</footer></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const path=location.pathname.replace(/\/+$/,"")||"/";
+const app=document.getElementById("app");
+const SUPABASE_URL="https://sjlztkvitvyhokvfspfw.supabase.co";
+const SUPABASE_KEY="sb_publishable_0BOKAqXUh-dvBWT9bqxeaw_i03b4J9W";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+if(path==="/checker"){
+ app.innerHTML='<p>OFFICIAL WHITELIST TOOL</p><h1>COMING SOON</h1><p>The Etherborn WL Checker is under development. Stay tuned for updates!</p><a class="home" href="/">BACK TO HOME</a>';
+}else if(path==="/status"){
+ app.innerHTML='<h1>Application Status</h1><p>Enter the X username or EVM wallet address used for your application.</p><label for="identifier">X username or wallet address</label><input id="identifier" placeholder="@username or 0x..."><button id="check">CHECK APPLICATION STATUS</button><div id="result" role="status" aria-live="polite" hidden></div><a class="home" href="/">BACK TO HOME</a>';
+ document.getElementById("check").onclick=async()=>{
+  const btn=document.getElementById("check"),r=document.getElementById("result"),v=document.getElementById("identifier").value.trim().replace(/^@+/,"");
+  r.hidden=false;if(!v){r.textContent="Please enter your X username or wallet address.";return}
+  btn.disabled=true;r.textContent="Checking application...";
+  try{const {data,error}=await db.rpc("check_application_status",{p_identifier:v});if(error)throw error;const row=Array.isArray(data)?data[0]:null;r.innerHTML=row?"<strong>Application found</strong><p>X Username: "+safe(row.x_username)+"</p><h2>"+safe(row.application_status||"In review")+"</h2>":"No application found. Please check your details and try again."}
+  catch(e){r.textContent="Could not check status: "+e.message}finally{btn.disabled=false}
+ };
+}else if(path==="/refer"){
+ app.innerHTML='<h1>Referral Dashboard</h1><p>Enter the same EVM wallet address used for your whitelist application.</p><label for="wallet">Registered EVM wallet</label><input id="wallet" placeholder="0x..." autocomplete="off"><button id="check">CHECK MY REFERRALS</button><p id="note" role="status" aria-live="polite"></p><div id="result" hidden></div><a class="home" href="/">BACK TO HOME</a>';
+ document.getElementById("check").onclick=async()=>{
+  const btn=document.getElementById("check"),note=document.getElementById("note"),r=document.getElementById("result"),wallet=document.getElementById("wallet").value.trim();
+  r.hidden=true;if(!/^0x[a-fA-F0-9]{40}$/.test(wallet)){note.textContent="Please enter a valid EVM wallet address.";return}
+  btn.disabled=true;note.textContent="Loading referral details...";
+  try{const {data:rows,error}=await db.rpc("get_my_referral_stats",{p_wallet_address:wallet});if(error)throw error;const stats=Array.isArray(rows)?rows[0]:null;if(!stats){note.textContent="No application found for this wallet.";return}
+   const {data:leaderboard,error:le}=await db.rpc("get_referral_leaderboard");
+   const link=location.origin+"/?ref="+encodeURIComponent(stats.referral_code||"");
+   const list=(leaderboard||[]).slice(0,10).map(x=>"<li>"+safe(x.referral_code)+" — "+Number(x.successful_referrals||0)+" referrals — "+Number(x.points||0)+" points</li>").join("");
+   r.innerHTML="<h3>Your referral link</h3><input id='refLink' readonly value='"+safe(link)+"'><button id='copy'>COPY REFERRAL LINK</button><p>Successful referrals: <strong>"+Number(stats.successful_referrals||0)+"</strong></p><p>Your points: <strong>"+Number(stats.points||0)+"</strong></p><h3>Top 10 Referral Leaderboard</h3><ol>"+(list||"<li>No referrals yet.</li>")+"</ol>"+(le?"<p>Leaderboard temporarily unavailable.</p>":"");
+   r.hidden=false;note.textContent="Referral details loaded successfully.";
+   document.getElementById("copy").onclick=async()=>{try{await navigator.clipboard.writeText(link);document.getElementById("copy").textContent="COPIED!"}catch{document.getElementById("refLink").select();document.getElementById("copy").textContent="SELECTED — COPY LINK"}};
+  }catch(e){note.textContent="Could not load referrals: "+e.message}finally{btn.disabled=false}
+ };
+}else{
+ app.innerHTML='<h1>Page not found</h1><p>Return to the Etherborn homepage.</p><a class="home" href="/">BACK TO HOME</a>';
+}
+</script>
+</body>
+</html>

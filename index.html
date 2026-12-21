@@ -205,12 +205,16 @@ document.getElementById("submitBtn").addEventListener("click", async () => {
 
 const { data: leaderboard, error: leaderboardError } = await db.rpc("get_referral_leaderboard");
 
-const myStats = (leaderboard || []).find(
-  row => row.referral_code === referralCode
+const { data: myStatsRows, error: statsError } = await db.rpc(
+  "get_my_referral_stats",
+  { p_wallet_address: wallet_address }
 );
 
+if (statsError) throw statsError;
+
+const myStats = Array.isArray(myStatsRows) ? myStatsRows[0] : null;
 const referralCount = Number(myStats?.successful_referrals || 0);
-const points = referralCount * 100;
+const points = Number(myStats?.points || 0);
 
 const escapeHTML = value => String(value ?? "").replace(/[&<>"\']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"' : "&quot;", "\'": "&#39;" }[char]));
 const leaderboardHTML = (leaderboard || [])

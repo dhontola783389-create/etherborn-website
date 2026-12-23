@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Etherborn Wallet Checker</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  padding:30px 16px;
+  min-height:100vh;
+  background:linear-gradient(135deg,#baff00,#a4ff00);
+  font-family:Arial,sans-serif;
+  color:#100b1b;
+}
+h1{
+  text-align:center;
+  letter-spacing:7px;
+  font-size:30px;
+  margin:25px 0 50px;
+}
+.card{
+  max-width:650px;
+  margin:auto;
+  padding:45px;
+  background:#100b1b;
+  color:white;
+  border:6px solid #7925ed;
+  border-radius:38px;
+}
+h2{
+  color:#baff00;
+  font-size:38px;
+  margin:15px 0 25px;
+}
+p{
+  color:#ddd7e8;
+  font-size:20px;
+  line-height:1.6;
+}
+label{
+  display:block;
+  margin:45px 0 15px;
+  font-weight:bold;
+  font-size:18px;
+}
+input{
+  width:100%;
+  padding:22px;
+  border-radius:18px;
+  border:1px solid #71647e;
+  background:#241b30;
+  color:white;
+  font-size:18px;
+  outline:none;
+}
+button{
+  width:100%;
+  padding:22px;
+  margin-top:22px;
+  border:0;
+  border-radius:18px;
+  background:#baff00;
+  color:#100b1b;
+  font-size:20px;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:disabled{opacity:.6}
+#result{
+  margin-top:25px;
+  padding:18px;
+  border-radius:12px;
+  text-align:center;
+  font-size:18px;
+  line-height:1.5;
+  display:none;
+}
+.back{
+  display:block;
+  text-align:center;
+  margin-top:38px;
+  color:#baff00;
+  text-decoration:none;
+  font-size:20px;
+  font-weight:bold;
+}
+.note{
+  text-align:center;
+  font-size:15px;
+  margin-top:35px;
+}
+footer{
+  text-align:center;
+  margin:45px 0 20px;
+  font-weight:bold;
+}
+@media(max-width:500px){
+  .card{padding:30px 22px}
+  h2{font-size:32px}
+}
+</style>
+</head>
+
+<body>
+
+<h1>ETHERBORN</h1>
+
+<div class="card">
+  <h2>WALLET CHECKER</h2>
+
+  <p>Enter your wallet address below to check your eligibility</p>
+
+  <label for="wallet">Ethereum wallet address</label>
+
+  <input
+    id="wallet"
+    type="text"
+    placeholder="0x..."
+    autocomplete="off"
+    spellcheck="false"
+  >
+
+  <button id="checkBtn" onclick="checkEligibility()">
+    CHECK ELIGIBILITY
+  </button>
+
+  <div id="result"></div>
+
+  <a class="back" href="/">← BACK TO ETHERBORN HOME</a>
+
+  <p class="note">
+    Only your wallet address is checked. Never enter your seed phrase or private key.
+  </p>
+</div>
+
+<footer>© 2026 ETHERBORN · OFFICIAL COMMUNITY CAMPAIGN</footer>
+
+<script>
+const SUPABASE_URL = "https://sjlztkvitvyhokvfspfw.supabase.co";
+const SUPABASE_KEY = "sb_publishable_0BOKAqXUh-dvBWT9bqxeaw_i03b4J9W";
+
+async function checkEligibility(){
+  const wallet = document.getElementById("wallet").value.trim();
+  const result = document.getElementById("result");
+  const button = document.getElementById("checkBtn");
+
+  result.style.display = "block";
+
+  if(!/^0x[a-fA-F0-9]{40}$/.test(wallet)){
+    result.style.background = "#54202b";
+    result.style.color = "#fff";
+    result.textContent = "Please enter a valid Ethereum wallet address.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "CHECKING...";
+  result.textContent = "Checking your eligibility...";
+
+  try{
+    const response = await fetch(
+      SUPABASE_URL + "/rest/v1/rpc/check_gtd_stage1_eligibility",
+      {
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "apikey":SUPABASE_KEY,
+          "Authorization":"Bearer " + SUPABASE_KEY
+        },
+        body:JSON.stringify({
+          p_wallet_address:wallet
+        })
+      }
+    );
+
+    if(!response.ok){
+      throw new Error("Checker request failed");
+    }
+
+    const data = await response.json();
+
+    if(data === true){
+      result.style.background = "#173d25";
+      result.style.color = "#baff00";
+      result.textContent = "🎉 Congratulations! Your wallet is eligible for Etherborn GTD Stage 1.";
+    }else{
+      result.style.background = "#54202b";
+      result.style.color = "#fff";
+      result.textContent = "Your wallet is not eligible for Etherborn GTD Stage 1.";
+    }
+
+  }catch(error){
+    result.style.background = "#54202b";
+    result.style.color = "#fff";
+    result.textContent = "Unable to check right now. Please try again later.";
+  }
+
+  button.disabled = false;
+  button.textContent = "CHECK ELIGIBILITY";
+}
+</script>
+
+</body>
+</html>
